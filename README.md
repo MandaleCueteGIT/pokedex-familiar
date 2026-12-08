@@ -1,20 +1,21 @@
-# Pokédex Familiar v0.2 — GitHub Pages y Google Drive
+# Pokédex Familiar v0.3 — reconocimiento local gratuito
 
-Proyecto familiar no oficial. Datos e imágenes de referencia: PokéAPI; enlaces a WikiDex. Voz sintética básica, no audio original del anime. No requiere Vercel ni Node.js en producción.
+Sitio: https://mandalecuetegit.github.io/pokedex-familiar/
 
-## 1. GitHub Pages
-Settings → Pages → Build and deployment → Deploy from a branch → main → /docs → Save. Los archivos HTML, CSS y JS no contienen secretos.
+La PWA usa GitHub Pages (/docs), Google Apps Script para autenticar y gestionar las carpetas privadas de Drive, y PokéAPI para las fichas. El reconocimiento se ejecuta en el navegador con ONNX Runtime Web 1.20.1 y un modelo de 1.025 especies. No requiere clave, cuenta ni API de OpenAI. No hay costo por inferencia. Se requiere Internet para la primera descarga, las fichas, login y sincronización.
 
-## 2. Google Apps Script
-1. En https://script.google.com/ crear un proyecto llamado Pokédex Familiar. Copiar el contenido de google-apps-script/Code.gs al archivo Code.gs.
-2. En Configuración del proyecto → Propiedades de la secuencia de comandos agregar ROOT_FOLDER_ID (ID de la carpeta privada creada en Drive), FAMILY_PASSWORD (contraseña familiar aleatoria de mínimo 16 caracteres), SESSION_SECRET (secreto aleatorio distinto de mínimo 32 caracteres, preferiblemente 64 hex), OPENAI_API_KEY (opcional, clave de un proyecto API con facturación habilitada) y opcionalmente OPENAI_MODEL (predeterminado gpt-4.1-mini). Nunca incluir estos valores en GitHub. Generar los secretos con un gestor de contraseñas.
-3. Implementar → Nueva implementación → Aplicación web → Ejecutar como Yo → Acceso Cualquier persona (si está disponible). Autorizar Drive y solicitudes externas. El script ejecuta operaciones como propietario pero verifica la carpeta raíz, las marcas de la app y el parentesco de cada archivo. No cambiar la carpeta de Drive a pública. Todas las operaciones salvo login y diagnóstico GET requieren token firmado; 20 intentos globales de login cada 10 minutos, 30 consultas IA cada 24 horas, 20 perfiles nuevos cada 24 horas. Configurar alertas de gasto API.
-4. Copiar la URL HTTPS terminada en /exec en docs/config.js. Solo la URL, ningún secreto. Actualizar el archivo en GitHub. En Apps Script, ante cambios de código, crear una nueva versión de la implementación.
+## Reconocimiento
+- Modelo remoto fijado a un commit de Sutadasuto/pokedex_android: pokemon_classifier_1025.onnx (32.4 MB), tabla de clases correspondiente validada y alojada en docs/pokemon-labels.json.
+- Referencias: https://github.com/Sutadasuto/pokedex_android y https://github.com/Sutadasuto/pokedex_project (proyecto de entrenamiento MIT, deriva del trabajo de BiernyVR). Se referencia el archivo público del autor; no se redistribuyen los pesos en este repositorio. Etiquetas: nombres e IDs de Pokédex. Pokémon y artwork son de sus titulares.
+- Preprocesamiento RGB 224×224, normalización ImageNet, tensor NCHW; backend WASM de un hilo para compatibilidad con Pages. Cache local de pesos, si el navegador lo permite.
+- Cuatro sugerencias, confirmación humana, búsqueda manual. El modelo cubre especies base, no todas las formas. Los scores no son probabilidades calibradas; la precisión en figuras, cartas, peluches y móviles requiere pruebas.
+- Solo se envía el JPEG a Drive cuando el usuario guarda. La inferencia no transmite la foto a una API. La primera descarga requiere Internet y memoria; el navegador puede eliminar su caché.
+- El código anterior de reconocimiento pago está desactivado en el frontend y retirado de Code.gs en GitHub; si hay una versión antigua de Apps Script desplegada, revocar la clave OpenAI y borrar OPENAI_API_KEY/OPENAI_MODEL en propiedades para impedir cualquier uso accidental. Para aplicar la eliminación del endpoint antiguo, copiar Code.gs actualizado y desplegar una nueva versión conservando la URL.
 
-## 3. Verificar antes de usar con niños
-Abrir la página publicada. Debe permitir login y, después, crear perfil. Crear un perfil de prueba, verificar carpeta en Drive, buscar Pikachu sin IA, sacar una foto, confirmar y guardar, abrir la colección, crear otro perfil y comprobar que su lista no incluye la foto. Borrar una foto y comprobar la papelera de Drive. Probar reconocimiento automático si se configuró API. Probar instalación desde Safari iOS o Chrome Android. Si aparece error de conexión, comprobar acceso anónimo a Apps Script, URL /exec, redirección y CORS en la consola del navegador. La comunicación usa POST simple text/plain sin cabeceras personalizadas para evitar preflight; la compatibilidad real con GitHub Pages necesita verificarse.
+## Configuración
+GitHub Settings → Pages → Deploy from a branch → main → /docs.
+En Apps Script usar google-apps-script/Code.gs y propiedades ROOT_FOLDER_ID, FAMILY_PASSWORD (mínimo 16 caracteres), SESSION_SECRET (mínimo 32, aleatorio). Nunca incluir secretos en GitHub. Implementación de aplicación web: ejecutar como propietario, acceso Cualquier persona, operaciones protegidas por token familiar. Configurar solo la URL /exec en docs/config.js. Drive permanece privado.
+Acceso familiar compartido; no hay autenticación individual por niño. Las fotos borradas van a papelera. No incluir personas o datos personales en las fotos. La voz sigue siendo la síntesis básica del navegador.
 
-## Privacidad y límites
-Acceso familiar compartido, no autentica a cada niño de forma independiente: quien conoce la contraseña puede cambiar de perfil. Las fotos no se guardan en GitHub, solo en Drive al confirmar. El token de 24 horas se guarda en sessionStorage; salir lo elimina del navegador, no revoca tokens emitidos previamente. La IA recibe la fotografía recomprimida de la figura, no debe contener personas ni datos personales. El reconocimiento requiere confirmación. Los datos y reconocimiento requieren Internet. Las fotos borradas van a la papelera de Drive. Voz básica dependiente del navegador; modulación avanzada pendiente. Las claves permanecen en propiedades de Apps Script. No se ha comprobado en despliegue real ni en móviles.
-
-Referencias: https://docs.github.com/en/pages/getting-started-with-github-pages ; https://developers.google.com/apps-script/guides/web ; https://developers.google.com/apps-script/guides/content ; https://pokeapi.co/docs/v2
+## Pruebas de aceptación
+Actualizar página, iniciar sesión, elegir perfil, subir una imagen clara de Pikachu, verificar la descarga del modelo y elegir el candidato correcto. Repetir con una figura de cada generación y un peluche. Verificar que no haya solicitudes a OpenAI. Guardar y eliminar una foto, comprobar Drive y probar Safari iOS/Chrome Android. No se ha ejecutado inferencia real ni probado despliegue móvil desde esta sesión.
