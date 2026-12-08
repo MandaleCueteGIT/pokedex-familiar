@@ -1,4 +1,4 @@
-# Pokédex Familiar v0.3 — reconocimiento local gratuito
+# Pokédex Familiar v0.4 — reconocimiento local y dispositivo recordado
 
 Sitio: https://mandalecuetegit.github.io/pokedex-familiar/
 
@@ -19,3 +19,6 @@ Acceso familiar compartido; no hay autenticación individual por niño. Las foto
 
 ## Pruebas de aceptación
 Actualizar página, iniciar sesión, elegir perfil, subir una imagen clara de Pikachu, verificar la descarga del modelo y elegir el candidato correcto. Repetir con una figura de cada generación y un peluche. Verificar que no haya solicitudes a OpenAI. Guardar y eliminar una foto, comprobar Drive y probar Safari iOS/Chrome Android. No se ha ejecutado inferencia real ni probado despliegue móvil desde esta sesión.
+
+## Dispositivos de confianza (v0.4)
+Ingresar una vez en cada navegador o PWA instalada. Se guarda solo una sesión firmada en almacenamiento local, nunca la contraseña. Caduca tras 365 días y se renueva al abrir la aplicación durante los últimos 30 días de validez. Olvidar dispositivo revoca su sesión en el servidor cuando hay conexión y borra el acceso local. Cambiar FAMILY_PASSWORD o SESSION_SECRET invalida las sesiones existentes. Si se borra el almacenamiento del navegador, se usa modo privado, se cambia de dispositivo o se vence el token sin renovar, se necesita volver a entrar. El dominio de Pages es público; confiar solamente en dispositivos y otras páginas del mismo origen. Para habilitar la sesión larga, copiar Code.gs actualizado y desplegar nueva versión de la implementación existente manteniendo su URL. Los tokens antiguos pueden requerir un último inicio de sesión. Probar cerrar y abrir el navegador, alternar perfiles, olvidar dispositivo y volver a ingresar.
