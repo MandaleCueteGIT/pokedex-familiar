@@ -36,12 +36,17 @@ function manual(withPhoto){const token=start('Buscar Pokémon','Identificación 
 // and start speech synchronously from the first explicit user action on iOS.
 let currentSpeech=null,speechVersion=0,speechTimer=null,voiceStarted=false;
 const synth=window.speechSynthesis;
+// Treat narration as media playback rather than ambient sounds on iOS.
+function prepareMediaSession(){try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch{}}
+prepareMediaSession();
+window.addEventListener('pageshow',prepareMediaSession);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)prepareMediaSession();});
 if(synth){try{synth.getVoices();synth.addEventListener('voiceschanged',()=>synth.getVoices());}catch{}}
 function stopSpeech(){speechVersion++;clearTimeout(speechTimer);currentSpeech=null;if(synth&&(synth.speaking||synth.pending||synth.paused))try{synth.cancel();}catch{}}
 function speakText(text,feedback,systemDefault=false){
  const report=msg=>{if(feedback&&feedback.isConnected)feedback.textContent=msg;};
  if(!synth||!window.SpeechSynthesisUtterance){report('Este navegador no admite narración. Abrí la Pokédex en Safari o Chrome.');return;}
- stopSpeech();const version=speechVersion;
+ stopSpeech();prepareMediaSession();const version=speechVersion;
  const u=new SpeechSynthesisUtterance(text);currentSpeech=u;
  let voices=[];try{voices=synth.getVoices();}catch{}
  const es=voices.filter(v=>/^es(?:[-_]|$)/i.test(v.lang));
@@ -50,11 +55,11 @@ function speakText(text,feedback,systemDefault=false){
  u.lang=voice?.lang||'es-MX';if(voice&&!systemDefault)u.voice=voice;
  u.rate=.98;u.pitch=1.15;u.volume=1;
  report('Preparando voz…');
- u.onstart=()=>{if(version!==speechVersion)return;clearTimeout(speechTimer);voiceStarted=true;report('🔊 Reproduciendo narración…');};
+ u.onstart=()=>{if(version!==speechVersion)return;clearTimeout(speechTimer);voiceStarted=true;prepareMediaSession();report('🔊 Reproduciendo narración…');};
  u.onend=()=>{if(version!==speechVersion)return;clearTimeout(speechTimer);currentSpeech=null;report('Narración finalizada. Podés escucharla otra vez.');};
  u.onerror=e=>{if(version!==speechVersion)return;clearTimeout(speechTimer);currentSpeech=null;const messages={'not-allowed':'Tocá Escuchar Pokédex para activar la voz.','voice-unavailable':'La voz seleccionada no está disponible. Probá Voz del sistema.','language-unavailable':'No hay una voz en español disponible. Revisá las voces del dispositivo.','audio-busy':'El audio está ocupado. Cerrá otras apps de audio y reintentá.','audio-hardware':'Revisá el volumen y la salida de audio.','synthesis-unavailable':'La síntesis no está disponible. Probá desde Safari o Chrome.'};report(messages[e.error]||'No se pudo reproducir ('+e.error+'). Probá Voz del sistema o revisá el volumen.');};
  speechTimer=setTimeout(()=>{if(version===speechVersion){report('La voz no se inició. Tocá Escuchar Pokédex o Voz del sistema y revisá el volumen.');}},5000);
- try{if(synth.paused)synth.resume();synth.speak(u);}catch(e){clearTimeout(speechTimer);currentSpeech=null;report('No se pudo iniciar la voz. Probá Voz del sistema.');}
+ try{prepareMediaSession();if(synth.paused)synth.resume();synth.speak(u);}catch(e){clearTimeout(speechTimer);currentSpeech=null;report('No se pudo iniciar la voz. Probá Voz del sistema.');}
 }
 function say(p,feedback,systemDefault=false){speakText((p.species||p.name)+'. Pokémon de tipo '+(p.types||[]).join(' y ')+'. '+(p.description||''),feedback,systemDefault);}
 function welcomeSpeech(){if(!voiceStarted)speakText('¡Pokédex lista!',document.getElementById('audio-check'));}
